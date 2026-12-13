@@ -2,7 +2,7 @@ name: Build APK
 
 on:
   push:
-    branches: [ "main" ]
+    branches: [ "main", "chinh" ]
   workflow_dispatch:
 
 jobs:
@@ -18,7 +18,7 @@ jobs:
           if [ -f "LiquidNotifications.zip" ]; then
             mkdir -p extracted
             unzip -q LiquidNotifications.zip -d extracted
-            src_dir=$(find extracted -maxdepth 2 -name "gradlew" -o -name "build.gradle*" | head -n 1 | xargs -r dirname)
+            src_dir=$(find extracted -maxdepth 2 -name "build.gradle*" -o -name "settings.gradle*" | head -n 1 | xargs -r dirname)
             if [ -n "$src_dir" ]; then
               cp -rn "$src_dir"/. .
             else
@@ -32,10 +32,20 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Build Debug APK
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: Generate Gradle Wrapper if missing
         run: |
+          if [ ! -f "gradlew" ]; then
+            gradle wrapper --gradle-version 8.7 --distribution-type bin
+          fi
           chmod +x gradlew
-          ./gradlew assembleDebug
+
+      - name: Build Debug APK
+        run: ./gradlew assembleDebug
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
